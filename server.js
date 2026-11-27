@@ -1,62 +1,57 @@
 const express = require('express');
-const user = require('./data/user');
-const projects = require('./data/projects');
-const skills = require('./data/skills');
+const userRoutes = require('./routes/userRoutes');
+const projectsRoutes = require('./routes/projectsRoutes');
+const skillsRoutes = require('./routes/skillsRoutes');
 
 const app = express();
-const PORT = 3000;
+const PORT = process.env.PORT || 3000;
 
-// Body parser middleware
+// Body parser middleware (JSON მოთხოვნების დასამუშავებლად)
 app.use(express.json());
 
-// CORS headers (allows frontend to access the API without extra packages)
+// CORS headers (ხელს უწყობს Frontend-თან და გარე კლიენტებთან შეუფერხებელ კავშირს)
 app.use((req, res, next) => {
   res.header('Access-Control-Allow-Origin', '*');
-  res.header('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-  res.header('Access-Control-Allow-Headers', 'Content-Type');
+  res.header('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
+  res.header('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+
+  if (req.method === 'OPTIONS') {
+    return res.sendStatus(204);
+  }
   next();
 });
 
-// Root endpoint
+// Root endpoint - API-ის ინფორმაცია და ხელმისაწვდომი რესურსები
 app.get('/', (req, res) => {
   res.status(200).json({
-    message: 'Welcome to Sandro Katamadze Portfolio API',
-    endpoints: [
-      '/api/user',
-      '/api/projects',
-      '/api/skills'
-    ]
+    message: 'Welcome to Sandro Katamadze Portfolio CRUD REST API',
+    resources: {
+      user: {
+        base: '/api/user',
+        methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
+        single: '/api/user/:id'
+      },
+      projects: {
+        base: '/api/projects',
+        methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
+        single: '/api/projects/:id'
+      },
+      skills: {
+        base: '/api/skills',
+        methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
+        single: '/api/skills/:id'
+      }
+    }
   });
 });
 
-// 1. GET /api/user - მომხმარებლის ინფორმაცია
-app.get('/api/user', (req, res, next) => {
-  try {
-    res.status(200).json(user);
-  } catch (error) {
-    next(error);
-  }
-});
+// Routes-ის ინტეგრაცია
+app.use('/api/user', userRoutes);
+app.use('/api/users', userRoutes); // მხარდაჭერილია როგორც მხოლობითი, ისე მრავლობითი ფორმა
+app.use('/api/projects', projectsRoutes);
+app.use('/api/skills', skillsRoutes);
 
-// 2. GET /api/projects - პროექტების სია
-app.get('/api/projects', (req, res, next) => {
-  try {
-    res.status(200).json(projects);
-  } catch (error) {
-    next(error);
-  }
-});
-
-// 3. GET /api/skills - უნარების სია
-app.get('/api/skills', (req, res, next) => {
-  try {
-    res.status(200).json(skills);
-  } catch (error) {
-    next(error);
-  }
-});
-
-// 404 Not Found Middleware
+// 404 Not Found Middleware (არარსებული მისამართების დამუშავება)
 app.use((req, res, next) => {
   res.status(404).json({
     status: 404,
@@ -67,17 +62,16 @@ app.use((req, res, next) => {
 // General Error Handling Middleware (500 Internal Server Error)
 app.use((err, req, res, next) => {
   console.error('სერვერის შეცდომა:', err);
-  res.status(500).json({
-    status: 500,
-    message: 'სერვერის შიდა შეცდომა (Internal Server Error)',
+  res.status(err.status || 500).json({
+    status: err.status || 500,
+    message: err.message || 'სერვერის შიდა შეცდომა (Internal Server Error)',
     error: err.message
   });
 });
 
-// Start server on port 3000
+// სერვერის გაშვება
 const server = app.listen(PORT, () => {
   console.log(`სერვერი წარმატებით გაეშვა პორტზე http://localhost:${PORT}`);
 });
 
 module.exports = app;
-
